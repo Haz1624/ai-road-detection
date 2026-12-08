@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -95,7 +96,9 @@ import com.airoaddetector.ui.theme.CyanAccent400
 import com.airoaddetector.ui.theme.EmeraldAccent
 import com.airoaddetector.ui.theme.SlateNavy950
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -121,6 +124,25 @@ fun LiveDetectionScreen(
         config.mode == CameraOperatingMode.RECORDED_VIDEO_ANALYSIS
 
     var replayJob by remember { mutableStateOf<Job?>(null) }
+    var recentRecordings by remember { mutableStateOf<List<File>>(emptyList()) }
+
+    fun scanRecentRecordings(): List<File> {
+        val dir = File(context.filesDir, "recordings")
+        return dir.listFiles()
+            ?.filter { it.isFile && it.extension.equals("mp4", ignoreCase = true) && it.length() > 0L }
+            ?.sortedByDescending { it.lastModified() }
+            .orEmpty()
+    }
+
+    // Refresh recent app-private recordings when entering Replay mode or after recording stops
+    LaunchedEffect(config.mode, uiState.runState) {
+        if (config.mode == CameraOperatingMode.RECORDED_VIDEO_ANALYSIS || uiState.runState == DetectionRunState.IDLE) {
+            if (uiState.runState == DetectionRunState.IDLE) {
+                delay(250L) // allow MediaMuxer to finalize MP4 trailer
+            }
+            recentRecordings = scanRecentRecordings()
+        }
+    }
 
     // Automatically initialize / hot-swap the YOLO11/YOLOv8 engine when model, resolution, or delegate changes
     LaunchedEffect(activeModel.id, config.inputResolution, config.preferredDelegate) {
@@ -337,6 +359,42 @@ fun LiveDetectionScreen(
         }
     }
 
+    val onReplayLocalFile: (File) -> Unit = { file ->
+        replayJob?.cancel()
+        replayJob = scope.launch {
+            viewModel.setOfflineAnalyzing(true, "Replaying ${file.name} at 5 FPS...")
+            val result = OfflineMediaAnalyzer.analyzeVideoFile(
+                context = context,
+                file = file,
+                engineManager = container.detectorEngineManager,
+                tracker = container.activeTracker,
+                lineCounter = container.lineCounter,
+                sessionRecorder = container.sessionRecorder,
+                modelSpec = activeModel,
+                config = config
+            ) { frameBitmap, frameResult, progress ->
+                val pct = (progress * 100f).roundToInt()
+                viewModel.updateOfflineFrame(
+                    bitmap = frameBitmap,
+                    result = frameResult,
+                    progress = progress,
+                    statusMessage = "Replay ${file.name} ($pct%) • ${frameResult.trackedObjects.size} tracked"
+                )
+            }
+            result.onSuccess { frames ->
+                viewModel.setOfflineAnalyzing(
+                    analyzing = false,
+                    statusMessage = "Replay complete • $frames frames analyzed"
+                )
+            }.onFailure { err ->
+                viewModel.setOfflineAnalyzing(
+                    analyzing = false,
+                    statusMessage = err.message ?: "Video replay failed."
+                )
+            }
+        }
+    }
+
     val onStopReplay: () -> Unit = {
         replayJob?.cancel()
         replayJob = null
@@ -381,6 +439,8 @@ fun LiveDetectionScreen(
                 onPickImage = { imagePickerLauncher.launch("image/*") },
                 onSaveSnapshot = onSaveSnapshot,
                 onPickVideo = { videoPickerLauncher.launch("video/*") },
+                onReplayRecording = onReplayLocalFile,
+                recentRecordings = recentRecordings,
                 onStopReplay = onStopReplay,
                 modifier = Modifier
                     .width(324.dp)
@@ -428,6 +488,8 @@ fun LiveDetectionScreen(
                 onPickImage = { imagePickerLauncher.launch("image/*") },
                 onSaveSnapshot = onSaveSnapshot,
                 onPickVideo = { videoPickerLauncher.launch("video/*") },
+                onReplayRecording = onReplayLocalFile,
+                recentRecordings = recentRecordings,
                 onStopReplay = onStopReplay,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -509,7 +571,7 @@ private fun CameraViewport(
                         text = if (config.mode == CameraOperatingMode.IMAGE_DETECTION) {
                             "Tap \"Pick Road Image\" below to run on-device YOLO detection and export annotated snapshots."
                         } else {
-                            "Tap \"Pick Traffic Video\" below to replay recorded footage at 5 FPS with tracking & line counting."
+                            "Tap a Recent Recording or \"Pick Gallery Video\" below to replay recorded footage at 5 FPS with tracking & line counting."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFF94A3B8)
@@ -543,6 +605,38 @@ private fun CameraViewport(
                 .align(Alignment.TopCenter)
                 .padding(top = 12.dp, start = 12.dp, end = 12.dp)
         )
+
+        if (config.mode == CameraOperatingMode.VIDEO_RECORDING_AND_DETECTION &&
+            uiState.runState == DetectionRunState.RUNNING
+        ) {
+            Surface(
+                color = Color(0xD90B1220),
+                border = BorderStroke(1.dp, AlertRedAccent.copy(alpha = 0.7f)),
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(AlertRedAccent)
+                    )
+                    Text(
+                        text = "REC • MP4",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            }
+        }
 
         if (config.mode == CameraOperatingMode.MOUNTED_VEHICLE_MODE) {
             Surface(
@@ -653,6 +747,8 @@ private fun ControlsPanel(
     onPickImage: () -> Unit,
     onSaveSnapshot: () -> Unit,
     onPickVideo: () -> Unit,
+    onReplayRecording: (File) -> Unit,
+    recentRecordings: List<File>,
     onStopReplay: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -670,6 +766,47 @@ private fun ControlsPanel(
                     onClick = { onSelectMode(mode) },
                     label = { Text(mode.shortLabel, style = MaterialTheme.typography.labelSmall) }
                 )
+            }
+        }
+
+        // Recent app-private MP4 recordings strip in Replay mode
+        if (config.mode == CameraOperatingMode.RECORDED_VIDEO_ANALYSIS && recentRecordings.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Recent Recordings (${recentRecordings.size})",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    recentRecordings.forEach { file ->
+                        FilterChip(
+                            selected = false,
+                            enabled = !uiState.isAnalyzingOffline,
+                            onClick = { onReplayRecording(file) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.PlayArrow,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = file.name,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        )
+                    }
+                }
             }
         }
 
@@ -748,7 +885,7 @@ private fun ControlsPanel(
                         Icon(Icons.Default.VideoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Pick Traffic Video",
+                            text = "Pick Gallery Video",
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false

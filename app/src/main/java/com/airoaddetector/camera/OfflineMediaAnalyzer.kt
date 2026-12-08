@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import java.io.File
 import kotlin.math.max
 import kotlin.math.min
 
@@ -123,6 +124,37 @@ object OfflineMediaAnalyzer {
     }
 
     /**
+     * Convenience wrapper to replay a locally recorded app-private MP4 [file]
+     * (e.g., from `context.filesDir/recordings/`).
+     */
+    suspend fun analyzeVideoFile(
+        context: Context,
+        file: File,
+        engineManager: DetectorEngineManager,
+        tracker: ObjectTracker,
+        lineCounter: LineCrossingCounter,
+        sessionRecorder: SessionRecorder,
+        modelSpec: YoloModelSpec,
+        config: DetectorRuntimeConfig,
+        onFrameUpdate: (Bitmap, FrameDetectionResult, Float) -> Unit
+    ): Result<Int> {
+        if (!file.exists() || file.length() <= 0L) {
+            return Result.failure(IllegalArgumentException("Recording file is empty or unavailable: ${file.name}"))
+        }
+        return analyzeVideoUri(
+            context = context,
+            uri = Uri.fromFile(file),
+            engineManager = engineManager,
+            tracker = tracker,
+            lineCounter = lineCounter,
+            sessionRecorder = sessionRecorder,
+            modelSpec = modelSpec,
+            config = config,
+            onFrameUpdate = onFrameUpdate
+        )
+    }
+
+    /**
      * Replays a recorded video [uri] at 5 FPS (200ms stride) using [MediaMetadataRetriever] on
      * [Dispatchers.IO], running detection, multi-object tracking, virtual line counting, and
      * Room session recording. Supports clean coroutine cancellation.
@@ -141,7 +173,11 @@ object OfflineMediaAnalyzer {
         val retriever = MediaMetadataRetriever()
         var sessionStarted = false
         try {
-            retriever.setDataSource(context, uri)
+            if (uri.scheme == "file" && !uri.path.isNullOrBlank()) {
+                retriever.setDataSource(uri.path)
+            } else {
+                retriever.setDataSource(context, uri)
+            }
             val durationMs = retriever
                 .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                 ?.toLongOrNull()
