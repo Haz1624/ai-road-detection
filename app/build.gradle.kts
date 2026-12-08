@@ -98,11 +98,12 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
-    // AI Inference Runtimes (YOLO11 & YOLOv8 via TFLite / ONNX Runtime Mobile)
-    implementation(libs.tensorflow.lite)
-    implementation(libs.tensorflow.lite.gpu)
-    implementation(libs.tensorflow.lite.gpu.api)
-    implementation(libs.tensorflow.lite.support)
+    // AI Inference Runtimes (16 KB aligned LiteRT / TFLite & ONNX Runtime Mobile)
+    implementation(libs.litert)
+    implementation(libs.litert.api)
+    implementation(libs.litert.gpu)
+    implementation(libs.litert.gpu.api)
+    implementation(libs.litert.support)
     implementation(libs.onnxruntime.android)
 
     // Optional GPS for Research Session Tagging
