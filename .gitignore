@@ -1,0 +1,34 @@
+# Gradle & Android Studio build outputs
+*.iml
+.gradle/
+.idea/
+local.properties
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+
+# Signing keys & secrets (never commit)
+*.jks
+*.keystore
+keystore.properties
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Raw PyTorch checkpoints & temporary Python caches
+*.pt
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Optional: uncomment the lines below if you prefer not to track exported model binaries in Git
+# app/src/main/assets/models/*.onnx
+# app/src/main/assets/models/*.tflite
+# app/src/main/assets/models/*.ort

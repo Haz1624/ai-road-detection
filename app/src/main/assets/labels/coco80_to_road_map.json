@@ -1,0 +1,20 @@
+{
+  "description": "Maps standard COCO-80 pretrained YOLO11/YOLOv8 class IDs to the AI Road Detector taxonomy keys.",
+  "cocoToRoadKey": {
+    "0": "pedestrian",
+    "1": "bicycle",
+    "2": "car",
+    "3": "motorcycle",
+    "5": "bus",
+    "7": "lorry",
+    "9": "traffic_light",
+    "11": "stop_sign",
+    "12": "parking_meter",
+    "14": "animal_on_road",
+    "15": "animal_on_road",
+    "16": "animal_on_road",
+    "17": "animal_crossing",
+    "18": "animal_crossing",
+    "19": "animal_crossing"
+  }
+}

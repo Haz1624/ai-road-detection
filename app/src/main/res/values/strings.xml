@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">AI Road Detector</string>
+    <string name="camera_permission_rationale">Camera access is required to run real-time YOLO11 and YOLOv8 road object detection locally on your device. No footage is uploaded.</string>
+</resources>
