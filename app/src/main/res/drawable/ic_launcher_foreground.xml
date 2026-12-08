@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Centered inside 66dp adaptive safe zone (100x100 logical grid scaled 0.60 at +24,+24) -->
+    <group
+        android:scaleX="0.60"
+        android:scaleY="0.60"
+        android:translateX="24"
+        android:translateY="24">
+
+        <!-- Computer-Vision Bounding-Box Corner Brackets (Cyan #22D3EE -> Emerald #10B981) -->
+        <path
+            android:pathData="M12,28 V18 Q12,12 18,12 H28 M72,12 H82 Q88,12 88,18 V28 M12,72 V82 Q12,88 18,88 H28 M72,88 H82 Q88,88 88,82 V72"
+            android:strokeWidth="5.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:startX="12"
+                    android:startY="12"
+                    android:endX="88"
+                    android:endY="88"
+                    android:type="linear">
+                    <item
+                        android:color="#FF22D3EE"
+                        android:offset="0.0" />
+                    <item
+                        android:color="#FF10B981"
+                        android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Minimalist Active Tracking Indicator (Halo + Core Dot) -->
+        <path
+            android:pathData="M68,25 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0"
+            android:strokeColor="#6610B981"
+            android:strokeWidth="1.6" />
+        <path
+            android:fillColor="#FF10B981"
+            android:pathData="M71.3,25 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+
+        <!-- Geometric Pedestrian Silhouette in Stride -->
+        <!-- Head -->
+        <path
+            android:fillColor="#FFF8FAFC"
+            android:pathData="M47.9,25.5 a6.6,6.6 0 1,0 13.2,0 a6.6,6.6 0 1,0 -13.2,0" />
+        <!-- Torso -->
+        <path
+            android:pathData="M51.5,39.5 L48.2,54.5"
+            android:strokeColor="#FFF8FAFC"
+            android:strokeWidth="9.8"
+            android:strokeLineCap="round" />
+        <!-- Swinging Arms -->
+        <path
+            android:pathData="M52.2,40.5 L59.8,46.5 L65.8,44.5 M48.8,40.5 L41.2,47.2 L35.8,52.5"
+            android:strokeColor="#FFF8FAFC"
+            android:strokeWidth="5.0"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <!-- Striding Legs -->
+        <path
+            android:pathData="M49.4,55.5 L59.2,64.5 L63.2,77.5 M47.0,55.5 L41.5,67.2 L33.8,77.5"
+            android:strokeColor="#FFF8FAFC"
+            android:strokeWidth="6.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

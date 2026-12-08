@@ -42,7 +42,7 @@ private val LightColorScheme = lightColorScheme(
     onSurface = DarkTextPrimary,
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = DarkTextSecondary,
-    outline = Color(0xFFCBD5E1)
+    outline = Color(0xFFE2E8F0)
 )
 
 enum class ThemeMode { SYSTEM, DARK, LIGHT }

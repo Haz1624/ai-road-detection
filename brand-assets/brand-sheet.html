@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PEDVISION — Brand Identity &amp; Vector Logo System</title>
+  <style>
+    :root {
+      --bg-page: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-dark: #0B1220;
+      --ink-primary: #0F172A;
+      --ink-secondary: #475569;
+      --ink-muted: #94A3B8;
+      --border-subtle: #E2E8F0;
+      --accent-emerald: #10B981;
+      --accent-cyan: #06B6D4;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 56px 28px 80px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 48px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-emerald);
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+    }
+
+    .subtitle {
+      margin-top: 6px;
+      font-size: 15px;
+      color: var(--ink-secondary);
+      max-width: 600px;
+    }
+
+    .meta-badges {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    /* Sections */
+    section {
+      margin-bottom: 56px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 20px;
+      gap: 16px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .section-title span {
+      color: var(--ink-muted);
+      font-weight: 500;
+      margin-right: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .section-note {
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    /* Grids & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 780px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .showcase-card {
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 44px 32px;
+      min-height: 220px;
+    }
+
+    .stage.dark {
+      background: var(--bg-dark);
+    }
+
+    .stage.light {
+      background: var(--bg-page);
+    }
+
+    .stage.pure-white {
+      background: #FFFFFF;
+    }
+
+    .stage img.logo-lockup {
+      width: 100%;
+      max-width: 440px;
+      height: auto;
+      display: block;
+    }
+
+    .stage img.app-icon-hero {
+      width: 168px;
+      height: 168px;
+      display: block;
+      filter: drop-shadow(0 14px 28px rgba(11, 18, 32, 0.22));
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      font-size: 13px;
+    }
+
+    .card-label {
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .card-file {
+      font-family: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    /* Scale Strip */
+    .scale-strip {
+      margin-top: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 24px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .scale-group {
+      display: flex;
+      align-items: flex-end;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .scale-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scale-item span {
+      font-size: 11px;
+      font-family: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+      color: var(--ink-secondary);
+    }
+
+    /* Color Swatches & Typography */
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 780px) {
+      .swatch-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .swatch {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .swatch-chip {
+      height: 76px;
+    }
+
+    .swatch-info {
+      padding: 12px 14px;
+    }
+
+    .swatch-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .swatch-hex {
+      font-size: 12px;
+      font-family: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+    }
+
+    .spec-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 22px 24px;
+    }
+
+    .spec-card h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--ink-primary);
+    }
+
+    .spec-card p {
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    footer {
+      padding-top: 24px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="eyebrow">Brand Identity System</div>
+        <h1>PEDVISION</h1>
+        <p class="subtitle">
+          Minimalist geometric vector logo system for an AI-powered Pedestrian Detection System — combining a striding human silhouette, computer-vision bounding-box corners, and a real-time tracking lock.
+        </p>
+      </div>
+      <div class="meta-badges">
+        <span class="badge">6 Production SVGs</span>
+        <span class="badge">1024&times;1024 App Icons</span>
+        <span class="badge">Light &amp; Dark &amp; Mono</span>
+      </div>
+    </header>
+
+    <!-- 01: Main Logo (Light & Dark Variations) -->
+    <section id="main-logo">
+      <div class="section-head">
+        <h2 class="section-title"><span>01</span>Main Logo &mdash; Dark &amp; Light Variations</h2>
+        <span class="section-note">Primary horizontal lockup (icon + geometric sans-serif wordmark)</span>
+      </div>
+      <div class="grid-2">
+        <div class="showcase-card">
+          <div class="stage dark">
+            <img class="logo-lockup" src="./svg/logo-main-dark.svg" alt="PEDVISION Main Logo Dark" />
+          </div>
+          <div class="card-footer">
+            <span class="card-label">Primary Dark (#0B1220)</span>
+            <span class="card-file">svg/logo-main-dark.svg</span>
+          </div>
+        </div>
+        <div class="showcase-card">
+          <div class="stage light">
+            <img class="logo-lockup" src="./svg/logo-main-light.svg" alt="PEDVISION Main Logo Light" />
+          </div>
+          <div class="card-footer">
+            <span class="card-label">Primary Light (#F8FAFC)</span>
+            <span class="card-file">svg/logo-main-light.svg</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02: Standalone App Icon -->
+    <section id="app-icon">
+      <div class="section-head">
+        <h2 class="section-title"><span>02</span>Standalone App Icon</h2>
+        <span class="section-note">1024&times;1024 rounded-square tiles engineered for mobile, desktop, and launcher legibility</span>
+      </div>
+      <div class="grid-2">
+        <div class="showcase-card">
+          <div class="stage light">
+            <img class="app-icon-hero" src="./svg/app-icon-dark.svg" alt="PEDVISION Dark App Icon" />
+          </div>
+          <div class="card-footer">
+            <span class="card-label">App Icon &mdash; Dark Slate</span>
+            <span class="card-file">svg/app-icon-dark.svg</span>
+          </div>
+        </div>
+        <div class="showcase-card">
+          <div class="stage dark">
+            <img class="app-icon-hero" src="./svg/app-icon-light.svg" alt="PEDVISION Light App Icon" />
+          </div>
+          <div class="card-footer">
+            <span class="card-label">App Icon &mdash; Crisp Light</span>
+            <span class="card-file">svg/app-icon-light.svg</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="scale-strip">
+        <div>
+          <div class="card-label">Optical Scale Verification</div>
+          <div class="section-note">Consistent legibility from launcher tile down to 24px status icon</div>
+        </div>
+        <div class="scale-group">
+          <div class="scale-item">
+            <img src="./svg/app-icon-dark.svg" width="96" height="96" alt="96px preview" />
+            <span>96px</span>
+          </div>
+          <div class="scale-item">
+            <img src="./svg/app-icon-dark.svg" width="64" height="64" alt="64px preview" />
+            <span>64px</span>
+          </div>
+          <div class="scale-item">
+            <img src="./svg/app-icon-dark.svg" width="40" height="40" alt="40px preview" />
+            <span>40px</span>
+          </div>
+          <div class="scale-item">
+            <img src="./svg/app-icon-dark.svg" width="24" height="24" alt="24px preview" />
+            <span>24px</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03: Monochrome Variations -->
+    <section id="monochrome">
+      <div class="section-head">
+        <h2 class="section-title"><span>03</span>Monochrome System</h2>
+        <span class="section-note">Single-color vectors with transparent backgrounds for print, embossing, and HUD overlays</span>
+      </div>
+      <div class="grid-2">
+        <div class="showcase-card">
+          <div class="stage pure-white">
+            <img class="logo-lockup" src="./svg/logo-monochrome-black.svg" alt="PEDVISION Monochrome Black" />
+          </div>
+          <div class="card-footer">
+            <span class="card-label">Monochrome Black (Pure #0F172A)</span>
+            <span class="card-file">svg/logo-monochrome-black.svg</span>
+          </div>
+        </div>
+        <div class="showcase-card">
+          <div class="stage dark">
+            <img class="logo-lockup" src="./svg/logo-monochrome-white.svg" alt="PEDVISION Monochrome White" />
+          </div>
+          <div class="card-footer">
+            <span class="card-label">Monochrome White (Pure #FFFFFF)</span>
+            <span class="card-file">svg/logo-monochrome-white.svg</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04: Color System & Mark Anatomy -->
+    <section id="tokens">
+      <div class="section-head">
+        <h2 class="section-title"><span>04</span>Color Tokens &amp; Geometric Anatomy</h2>
+        <span class="section-note">Minimalist palette communicating safety, intelligence, and real-time precision</span>
+      </div>
+
+      <div class="swatch-grid" style="margin-bottom: 20px;">
+        <div class="swatch">
+          <div class="swatch-chip" style="background: #0B1220;"></div>
+          <div class="swatch-info">
+            <div class="swatch-name">Dark Slate</div>
+            <div class="swatch-hex">#0B1220</div>
+          </div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-chip" style="background: #F8FAFC; border-bottom: 1px solid #E2E8F0;"></div>
+          <div class="swatch-info">
+            <div class="swatch-name">Crisp Light</div>
+            <div class="swatch-hex">#F8FAFC</div>
+          </div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-chip" style="background: #0F172A;"></div>
+          <div class="swatch-info">
+            <div class="swatch-name">Primary Ink</div>
+            <div class="swatch-hex">#0F172A</div>
+          </div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-chip" style="background: #10B981;"></div>
+          <div class="swatch-info">
+            <div class="swatch-name">Safety Emerald</div>
+            <div class="swatch-hex">#10B981</div>
+          </div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-chip" style="background: #22D3EE;"></div>
+          <div class="swatch-info">
+            <div class="swatch-name">Vision Cyan</div>
+            <div class="swatch-hex">#22D3EE</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="spec-card">
+          <h3>Pedestrian Stride</h3>
+          <p>Forward-leaning geometric human silhouette constructed with harmonized rounded strokes for instant silhouette recognition at any scale.</p>
+        </div>
+        <div class="spec-card">
+          <h3>CV Bounding Corners</h3>
+          <p>Four balanced L-shaped corner brackets frame the figure on a 100&times;100 grid, referencing real-time object detection without visual clutter.</p>
+        </div>
+        <div class="spec-card">
+          <h3>Active Tracking Node</h3>
+          <p>A single minimalist lock indicator in the upper-right negative space signals continuous tracking — free of robots, brains, gears, or AI clich&eacute;s.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>PEDVISION &mdash; AI-Powered Pedestrian Detection System</span>
+      <span>Vector Brand System &middot; All 6 SVG Deliverables Verified</span>
+    </footer>
+  </div>
+</body>
+</html>

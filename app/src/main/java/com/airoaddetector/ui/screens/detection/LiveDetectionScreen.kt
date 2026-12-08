@@ -7,11 +7,13 @@ import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +37,7 @@ import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +45,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -52,8 +57,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -203,6 +211,10 @@ fun LiveDetectionScreen(
                     .weight(1f)
                     .fillMaxHeight()
             )
+            VerticalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+            )
             ControlsPanel(
                 uiState = uiState,
                 config = config,
@@ -219,7 +231,7 @@ fun LiveDetectionScreen(
                 onIouChange = viewModel::setIouThreshold,
                 onToggleTuning = { viewModel.toggleControlsSheet(!uiState.showControlsSheet) },
                 modifier = Modifier
-                    .width(320.dp)
+                    .width(324.dp)
                     .fillMaxHeight()
                     .background(MaterialTheme.colorScheme.surface)
                     .verticalScroll(rememberScrollState())
@@ -237,6 +249,10 @@ fun LiveDetectionScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+            )
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
             )
             ControlsPanel(
                 uiState = uiState,
@@ -396,56 +412,105 @@ private fun ControlsPanel(
                 DetectionRunState.IDLE, DetectionRunState.PAUSED -> {
                     Button(
                         onClick = onStart,
-                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldAccent),
-                        modifier = Modifier.weight(1f)
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = EmeraldAccent,
+                            contentColor = Color(0xFF0B1220)
+                        ),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
                     ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null)
-                        Spacer(Modifier.width(4.dp))
-                        Text(if (uiState.runState == DetectionRunState.PAUSED) "Resume" else "Start")
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = if (uiState.runState == DetectionRunState.PAUSED) "Resume" else "Start",
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
                 DetectionRunState.RUNNING -> {
                     Button(
                         onClick = onPause,
-                        colors = ButtonDefaults.buttonColors(containerColor = AmberAccent),
-                        modifier = Modifier.weight(1f)
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AmberAccent,
+                            contentColor = Color(0xFF0B1220)
+                        ),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
                     ) {
-                        Icon(Icons.Default.Pause, contentDescription = null)
-                        Spacer(Modifier.width(4.dp))
-                        Text("Pause")
+                        Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "Pause",
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
             }
 
             OutlinedButton(
                 onClick = onStop,
-                enabled = uiState.runState != DetectionRunState.IDLE
+                enabled = uiState.runState != DetectionRunState.IDLE,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (uiState.runState != DetectionRunState.IDLE) {
+                        AlertRedAccent.copy(alpha = 0.65f)
+                    } else {
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                    }
+                ),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = AlertRedAccent,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                modifier = Modifier.height(44.dp)
             ) {
-                Icon(Icons.Default.Stop, contentDescription = "Stop Detection")
+                Icon(Icons.Default.Stop, contentDescription = "Stop Detection", modifier = Modifier.size(18.dp))
             }
 
-            IconButton(onClick = onSwitchCamera) {
-                Icon(Icons.Default.Cameraswitch, contentDescription = "Switch Rear/Front Camera")
-            }
+            DeckIconAction(
+                icon = Icons.Default.Cameraswitch,
+                contentDescription = "Switch Rear/Front Camera",
+                active = false,
+                onClick = onSwitchCamera
+            )
 
-            IconButton(onClick = onNavigateToModels) {
-                Icon(Icons.Default.Memory, contentDescription = "Switch AI Model")
-            }
+            DeckIconAction(
+                icon = Icons.Default.Memory,
+                contentDescription = "Switch AI Model",
+                active = false,
+                onClick = onNavigateToModels
+            )
 
-            IconButton(onClick = onToggleTuning) {
-                Icon(Icons.Default.Tune, contentDescription = "Thresholds & Resolution")
-            }
+            DeckIconAction(
+                icon = Icons.Default.Tune,
+                contentDescription = "Thresholds & Resolution",
+                active = uiState.showControlsSheet,
+                onClick = onToggleTuning
+            )
         }
 
         // Collapsible Tuning Section (Confidence, IoU, Resolution 320/416/640/960)
         if (uiState.showControlsSheet) {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
@@ -453,19 +518,40 @@ private fun ControlsPanel(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "Active Model: $activeModelTitle",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        OutlinedButton(onClick = onQuickSwitchFamily) {
-                            Text("Switch YOLO11 ↔ YOLOv8", style = MaterialTheme.typography.labelSmall)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "ACTIVE MODEL",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = activeModelTitle,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onQuickSwitchFamily,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = "YOLO11 ↔ YOLOv8",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
 
-                    Text(
-                        text = "Confidence Threshold: ${String.format(Locale.US, "%.2f", config.confidenceThreshold)}",
-                        style = MaterialTheme.typography.labelMedium
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+
+                    TuningValueHeader(
+                        label = "Confidence Threshold",
+                        value = String.format(Locale.US, "%.2f", config.confidenceThreshold)
                     )
                     Slider(
                         value = config.confidenceThreshold,
@@ -473,9 +559,9 @@ private fun ControlsPanel(
                         valueRange = 0.10f..0.90f
                     )
 
-                    Text(
-                        text = "IoU Threshold (NMS): ${String.format(Locale.US, "%.2f", config.iouThreshold)}",
-                        style = MaterialTheme.typography.labelMedium
+                    TuningValueHeader(
+                        label = "IoU Threshold (NMS)",
+                        value = String.format(Locale.US, "%.2f", config.iouThreshold)
                     )
                     Slider(
                         value = config.iouThreshold,
@@ -485,7 +571,8 @@ private fun ControlsPanel(
 
                     Text(
                         text = "Detection Input Resolution",
-                        style = MaterialTheme.typography.labelMedium
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium
                     )
                     Row(
                         modifier = Modifier
@@ -503,6 +590,74 @@ private fun ControlsPanel(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DeckIconAction(
+    icon: ImageVector,
+    contentDescription: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        color = if (active) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        },
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (active) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+            } else {
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+            }
+        ),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.size(44.dp)
+    ) {
+        IconButton(onClick = onClick) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (active) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun TuningValueHeader(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Medium
+        )
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+            shape = RoundedCornerShape(6.dp)
+        ) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+            )
         }
     }
 }

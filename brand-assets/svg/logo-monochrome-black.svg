@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 160" width="560" height="160" role="img" aria-label="PEDVISION Monochrome Logo — Black">
+  <!-- Pure #0F172A Single-Color Lockup (Transparent Background) -->
+  <g transform="translate(48, 32) scale(0.96)">
+    <!-- Computer-Vision Bounding-Box Corner Brackets -->
+    <g fill="none" stroke="#0F172A" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 12 28 V 18 Q 12 12 18 12 H 28"/>
+      <path d="M 72 12 H 82 Q 88 12 88 18 V 28"/>
+      <path d="M 12 72 V 82 Q 12 88 18 88 H 28"/>
+      <path d="M 72 88 H 82 Q 88 88 88 82 V 72"/>
+    </g>
+
+    <!-- Minimalist Active Tracking Indicator -->
+    <circle cx="74.5" cy="25" r="6.5" fill="none" stroke="#0F172A" stroke-width="1.6"/>
+    <circle cx="74.5" cy="25" r="3.2" fill="#0F172A"/>
+
+    <!-- Geometric Pedestrian Silhouette in Stride -->
+    <circle cx="54.5" cy="25.5" r="6.6" fill="#0F172A"/>
+    <path d="M 51.5 39.5 L 48.2 54.5" fill="none" stroke="#0F172A" stroke-width="9.8" stroke-linecap="round"/>
+    <g fill="none" stroke="#0F172A" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Swinging Arms -->
+      <path d="M 52.2 40.5 L 59.8 46.5 L 65.8 44.5" stroke-width="5.0"/>
+      <path d="M 48.8 40.5 L 41.2 47.2 L 35.8 52.5" stroke-width="5.0"/>
+      <!-- Striding Legs -->
+      <path d="M 49.4 55.5 L 59.2 64.5 L 63.2 77.5" stroke-width="6.2"/>
+      <path d="M 47.0 55.5 L 41.5 67.2 L 33.8 77.5" stroke-width="6.2"/>
+    </g>
+  </g>
+
+  <!-- Clean Geometric Sans-Serif Wordmark -->
+  <text x="174" y="96" fill="#0F172A" font-family="'Inter', 'Plus Jakarta Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="44" letter-spacing="6.5">
+    <tspan font-weight="700">PED</tspan><tspan font-weight="400">VISION</tspan>
+  </text>
+</svg>

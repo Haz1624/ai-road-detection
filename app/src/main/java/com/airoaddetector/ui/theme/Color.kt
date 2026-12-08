@@ -2,11 +2,11 @@ package com.airoaddetector.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Professional Computer Vision / ITS Palette
-val SlateNavy950 = Color(0xFF0A0F1A)
-val SlateNavy900 = Color(0xFF111827)
-val SlateNavy800 = Color(0xFF1E293B)
-val SlateNavy700 = Color(0xFF334155)
+// PEDVISION Brand & Computer Vision / ITS Palette
+val SlateNavy950 = Color(0xFF0B1220)
+val SlateNavy900 = Color(0xFF111A2E)
+val SlateNavy800 = Color(0xFF18243D)
+val SlateNavy700 = Color(0xFF243452)
 
 val CyanAccent400 = Color(0xFF22D3EE)
 val CyanAccent600 = Color(0xFF0891B2)
@@ -17,7 +17,7 @@ val VioletAccent = Color(0xFFA78BFA)
 
 val LightBg = Color(0xFFF8FAFC)
 val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFE2E8F0)
+val LightSurfaceVariant = Color(0xFFF1F5F9)
 val DarkTextPrimary = Color(0xFF0F172A)
 val DarkTextSecondary = Color(0xFF475569)
 val LightTextPrimary = Color(0xFFF8FAFC)

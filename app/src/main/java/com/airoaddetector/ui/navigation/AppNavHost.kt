@@ -1,6 +1,8 @@
 package com.airoaddetector.ui.navigation
 
 import android.content.res.Configuration
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -13,6 +15,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -33,10 +38,36 @@ import com.airoaddetector.ui.screens.history.DetectionHistoryScreen
 import com.airoaddetector.ui.screens.home.HomeDashboardScreen
 import com.airoaddetector.ui.screens.models.ModelSelectionScreen
 import com.airoaddetector.ui.screens.settings.SettingsScreen
+import com.airoaddetector.ui.screens.splash.SplashScreen
 import com.airoaddetector.ui.theme.ThemeMode
 
 @Composable
 fun AiRoadDetectorRoot(
+    container: AppContainer,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit
+) {
+    var showSplash by rememberSaveable { mutableStateOf(true) }
+
+    Crossfade(
+        targetState = showSplash,
+        animationSpec = tween(durationMillis = 300),
+        label = "splash_root_transition"
+    ) { isShowingSplash ->
+        if (isShowingSplash) {
+            SplashScreen(onFinished = { showSplash = false })
+        } else {
+            MainAppShell(
+                container = container,
+                themeMode = themeMode,
+                onThemeModeChange = onThemeModeChange
+            )
+        }
+    }
+}
+
+@Composable
+private fun MainAppShell(
     container: AppContainer,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit
