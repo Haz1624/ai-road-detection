@@ -21,6 +21,16 @@ It was built as a research tool for studying on-device computer vision.
 
 ## App visual showcase
 
+### Live road detection on Android (real device capture)
+
+<p align="center">
+  <img src="docs/images/live-road-detection-real.jpg" alt="PEDVISION Live Road Detection Running YOLO11n on Android" width="340" />
+</p>
+
+*Real-time on-device capture running `YOLO11n` (`640×640`) with ByteTrack IDs (`#153 Car 87%`, `#113 Lorry 64%`, `#154 Car 69%`), directional virtual counting line (`A ↔ B`), and translucent telemetry HUD.*
+
+### Interface overview
+
 ![PEDVISION Android App Interface Showcase](docs/images/app-screens-showcase.png)
 
 ## System architecture pipeline
