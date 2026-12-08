@@ -3,11 +3,13 @@ package com.airoaddetector.ui.screens.detection
 import android.Manifest
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.net.Uri
 import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,11 +31,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cameraswitch
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,6 +46,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
@@ -53,11 +60,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -67,18 +78,26 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.airoaddetector.AppContainer
-import com.airoaddetector.engine.inference.EngineStatus
 import com.airoaddetector.camera.CameraController
+import com.airoaddetector.camera.OfflineMediaAnalyzer
 import com.airoaddetector.domain.model.CameraOperatingMode
 import com.airoaddetector.domain.model.DetectionRunState
 import com.airoaddetector.domain.model.DetectorRuntimeConfig
+import com.airoaddetector.domain.model.FrameDetectionResult
 import com.airoaddetector.domain.model.InputResolution
+import com.airoaddetector.domain.model.TrackedObject
+import com.airoaddetector.engine.inference.EngineStatus
 import com.airoaddetector.ui.components.DetectionOverlay
 import com.airoaddetector.ui.components.TelemetryHudBar
 import com.airoaddetector.ui.theme.AlertRedAccent
 import com.airoaddetector.ui.theme.AmberAccent
+import com.airoaddetector.ui.theme.CyanAccent400
 import com.airoaddetector.ui.theme.EmeraldAccent
+import com.airoaddetector.ui.theme.SlateNavy950
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun LiveDetectionScreen(
@@ -90,6 +109,7 @@ fun LiveDetectionScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val scope = rememberCoroutineScope()
 
     val uiState by viewModel.uiState.collectAsState()
     val config by viewModel.runtimeConfig.collectAsState()
@@ -97,7 +117,12 @@ fun LiveDetectionScreen(
     val engineStatus by container.detectorEngineManager.status.collectAsState()
     val countingLine by container.lineCounter.countingLine.collectAsState()
 
-    // Automatically initialize / hot-swap the YOLO11 engine when model, resolution, or delegate changes
+    val isOfflineMode = config.mode == CameraOperatingMode.IMAGE_DETECTION ||
+        config.mode == CameraOperatingMode.RECORDED_VIDEO_ANALYSIS
+
+    var replayJob by remember { mutableStateOf<Job?>(null) }
+
+    // Automatically initialize / hot-swap the YOLO11/YOLOv8 engine when model, resolution, or delegate changes
     LaunchedEffect(activeModel.id, config.inputResolution, config.preferredDelegate) {
         container.detectorEngineManager.loadModel(
             spec = activeModel,
@@ -119,7 +144,97 @@ fun LiveDetectionScreen(
         hasCameraPermission = granted
     }
 
-    if (!hasCameraPermission) {
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        replayJob?.cancel()
+        replayJob = scope.launch {
+            viewModel.setOfflineAnalyzing(true, "Analyzing selected road image...")
+            val result = OfflineMediaAnalyzer.analyzeImageUri(
+                context = context,
+                uri = uri,
+                engineManager = container.detectorEngineManager,
+                confidenceThreshold = config.confidenceThreshold,
+                iouThreshold = config.iouThreshold
+            )
+            result.onSuccess { imgResult ->
+                val nowMs = System.currentTimeMillis()
+                val tracked = imgResult.detections.mapIndexed { idx, det ->
+                    TrackedObject(
+                        trackId = idx + 1,
+                        detection = det,
+                        firstSeenTimestampMs = nowMs,
+                        lastSeenTimestampMs = nowMs
+                    )
+                }
+                val frameResult = FrameDetectionResult(
+                    frameTimestampMs = nowMs,
+                    sourceWidth = imgResult.bitmap.width,
+                    sourceHeight = imgResult.bitmap.height,
+                    rotationDegrees = 0,
+                    modelName = imgResult.modelName,
+                    inputResolution = imgResult.inputResolution,
+                    inferenceTimeMs = imgResult.inferenceMs,
+                    preprocessTimeMs = 0f,
+                    postprocessTimeMs = 0f,
+                    fps = if (imgResult.inferenceMs > 0f) 1000f / imgResult.inferenceMs else 0f,
+                    trackedObjects = tracked,
+                    isDetectorActive = true
+                )
+                viewModel.updateOfflineFrame(
+                    bitmap = imgResult.bitmap,
+                    result = frameResult,
+                    progress = null,
+                    statusMessage = "${tracked.size} objects detected in ${imgResult.inferenceMs.roundToInt()} ms"
+                )
+                viewModel.setOfflineAnalyzing(false)
+            }.onFailure { err ->
+                viewModel.setOfflineAnalyzing(false, err.message ?: "Image analysis failed.")
+            }
+        }
+    }
+
+    val videoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        replayJob?.cancel()
+        replayJob = scope.launch {
+            viewModel.setOfflineAnalyzing(true, "Replaying traffic video at 5 FPS...")
+            val result = OfflineMediaAnalyzer.analyzeVideoUri(
+                context = context,
+                uri = uri,
+                engineManager = container.detectorEngineManager,
+                tracker = container.activeTracker,
+                lineCounter = container.lineCounter,
+                sessionRecorder = container.sessionRecorder,
+                modelSpec = activeModel,
+                config = config
+            ) { frameBitmap, frameResult, progress ->
+                val pct = (progress * 100f).roundToInt()
+                viewModel.updateOfflineFrame(
+                    bitmap = frameBitmap,
+                    result = frameResult,
+                    progress = progress,
+                    statusMessage = "Replay $pct% • ${frameResult.trackedObjects.size} tracked"
+                )
+            }
+            result.onSuccess { frames ->
+                viewModel.setOfflineAnalyzing(
+                    analyzing = false,
+                    statusMessage = "Replay complete • $frames frames analyzed"
+                )
+            }.onFailure { err ->
+                viewModel.setOfflineAnalyzing(
+                    analyzing = false,
+                    statusMessage = err.message ?: "Video replay failed."
+                )
+            }
+        }
+    }
+
+    if (!isOfflineMode && !hasCameraPermission) {
         CameraPermissionGate(
             onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) }
         )
@@ -151,21 +266,29 @@ fun LiveDetectionScreen(
 
     DisposableEffect(Unit) {
         onDispose {
+            replayJob?.cancel()
             container.sessionRecorder.stopSession()
             cameraController.release()
         }
     }
 
-    // Rebind CameraX whenever lens, resolution, or recording mode changes
-    LaunchedEffect(config.lens, config.inputResolution, config.mode) {
-        cameraController.bindToLifecycle(lifecycleOwner, previewView, config)
+    // Rebind CameraX only for live camera modes; cleanly stop camera recording when entering offline mode
+    LaunchedEffect(config.lens, config.inputResolution, config.mode, hasCameraPermission) {
+        if (!isOfflineMode && hasCameraPermission) {
+            replayJob?.cancel()
+            cameraController.bindToLifecycle(lifecycleOwner, previewView, config)
+        } else {
+            cameraController.stopVideoRecording()
+            container.sessionRecorder.stopSession()
+        }
     }
 
     LaunchedEffect(config) {
         cameraController.updateRuntimeConfig(config)
     }
 
-    LaunchedEffect(uiState.runState) {
+    LaunchedEffect(uiState.runState, isOfflineMode) {
+        if (isOfflineMode) return@LaunchedEffect
         cameraController.updateRunState(uiState.runState)
         when (uiState.runState) {
             DetectionRunState.RUNNING -> {
@@ -199,6 +322,27 @@ fun LiveDetectionScreen(
         onDispose { previewView.keepScreenOn = false }
     }
 
+    val onSaveSnapshot: () -> Unit = {
+        val bmp = uiState.offlinePreviewBitmap
+        val objects = uiState.latestFrame?.trackedObjects.orEmpty()
+        if (bmp != null) {
+            scope.launch {
+                val saved = container.sessionRecorder.saveAnnotatedSnapshot(bmp, objects)
+                saved.onSuccess { file ->
+                    viewModel.setOfflineStatus("Snapshot saved: ${file.name}")
+                }.onFailure { err ->
+                    viewModel.setOfflineStatus(err.message ?: "Failed to save snapshot.")
+                }
+            }
+        }
+    }
+
+    val onStopReplay: () -> Unit = {
+        replayJob?.cancel()
+        replayJob = null
+        viewModel.setOfflineAnalyzing(false, "Replay stopped.")
+    }
+
     if (isLandscape) {
         Row(modifier = Modifier.fillMaxSize()) {
             CameraViewport(
@@ -225,11 +369,19 @@ fun LiveDetectionScreen(
                 onSwitchCamera = viewModel::toggleCameraLens,
                 onQuickSwitchFamily = viewModel::quickToggleYoloFamily,
                 onNavigateToModels = onNavigateToModels,
-                onSelectMode = viewModel::setOperatingMode,
+                onSelectMode = { mode ->
+                    replayJob?.cancel()
+                    replayJob = null
+                    viewModel.setOperatingMode(mode)
+                },
                 onSelectResolution = viewModel::setInputResolution,
                 onConfidenceChange = viewModel::setConfidenceThreshold,
                 onIouChange = viewModel::setIouThreshold,
                 onToggleTuning = { viewModel.toggleControlsSheet(!uiState.showControlsSheet) },
+                onPickImage = { imagePickerLauncher.launch("image/*") },
+                onSaveSnapshot = onSaveSnapshot,
+                onPickVideo = { videoPickerLauncher.launch("video/*") },
+                onStopReplay = onStopReplay,
                 modifier = Modifier
                     .width(324.dp)
                     .fillMaxHeight()
@@ -264,11 +416,19 @@ fun LiveDetectionScreen(
                 onSwitchCamera = viewModel::toggleCameraLens,
                 onQuickSwitchFamily = viewModel::quickToggleYoloFamily,
                 onNavigateToModels = onNavigateToModels,
-                onSelectMode = viewModel::setOperatingMode,
+                onSelectMode = { mode ->
+                    replayJob?.cancel()
+                    replayJob = null
+                    viewModel.setOperatingMode(mode)
+                },
                 onSelectResolution = viewModel::setInputResolution,
                 onConfidenceChange = viewModel::setConfidenceThreshold,
                 onIouChange = viewModel::setIouThreshold,
                 onToggleTuning = { viewModel.toggleControlsSheet(!uiState.showControlsSheet) },
+                onPickImage = { imagePickerLauncher.launch("image/*") },
+                onSaveSnapshot = onSaveSnapshot,
+                onPickVideo = { videoPickerLauncher.launch("video/*") },
+                onStopReplay = onStopReplay,
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface)
@@ -287,20 +447,90 @@ private fun CameraViewport(
     engineStatus: EngineStatus,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier.background(Color.Black)) {
-        AndroidView(
-            factory = { previewView },
-            modifier = Modifier.fillMaxSize()
-        )
+    val isOfflineMode = config.mode == CameraOperatingMode.IMAGE_DETECTION ||
+        config.mode == CameraOperatingMode.RECORDED_VIDEO_ANALYSIS
 
-        DetectionOverlay(
-            trackedObjects = uiState.latestFrame?.trackedObjects.orEmpty(),
-            countingLine = uiState.countingLine,
-            showBoundingBoxes = config.showBoundingBoxes,
-            showTrackIds = config.showTrackIds,
-            showCountingLine = config.showVirtualCountingLine,
-            modifier = Modifier.fillMaxSize()
-        )
+    Box(modifier = modifier.background(if (isOfflineMode) SlateNavy950 else Color.Black)) {
+        if (isOfflineMode) {
+            val previewBmp = uiState.offlinePreviewBitmap
+            if (previewBmp != null && !previewBmp.isRecycled) {
+                val aspect = (previewBmp.width.toFloat() / previewBmp.height.coerceAtLeast(1).toFloat())
+                    .coerceIn(0.4f, 2.5f)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .aspectRatio(aspect)
+                ) {
+                    Image(
+                        bitmap = previewBmp.asImageBitmap(),
+                        contentDescription = "Analyzed offline frame",
+                        contentScale = ContentScale.FillBounds,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    DetectionOverlay(
+                        trackedObjects = uiState.latestFrame?.trackedObjects.orEmpty(),
+                        countingLine = uiState.countingLine,
+                        showBoundingBoxes = config.showBoundingBoxes,
+                        showTrackIds = config.showTrackIds,
+                        showCountingLine = config.showVirtualCountingLine &&
+                            config.mode == CameraOperatingMode.RECORDED_VIDEO_ANALYSIS,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = if (config.mode == CameraOperatingMode.IMAGE_DETECTION) {
+                            Icons.Default.Image
+                        } else {
+                            Icons.Default.VideoLibrary
+                        },
+                        contentDescription = null,
+                        tint = CyanAccent400,
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Text(
+                        text = if (config.mode == CameraOperatingMode.IMAGE_DETECTION) {
+                            "Offline Road Image Detection"
+                        } else {
+                            "Recorded Traffic Video Replay"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White
+                    )
+                    Text(
+                        text = if (config.mode == CameraOperatingMode.IMAGE_DETECTION) {
+                            "Tap \"Pick Road Image\" below to run on-device YOLO detection and export annotated snapshots."
+                        } else {
+                            "Tap \"Pick Traffic Video\" below to replay recorded footage at 5 FPS with tracking & line counting."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF94A3B8)
+                    )
+                }
+            }
+        } else {
+            AndroidView(
+                factory = { previewView },
+                modifier = Modifier.fillMaxSize()
+            )
+
+            DetectionOverlay(
+                trackedObjects = uiState.latestFrame?.trackedObjects.orEmpty(),
+                countingLine = uiState.countingLine,
+                showBoundingBoxes = config.showBoundingBoxes,
+                showTrackIds = config.showTrackIds,
+                showCountingLine = config.showVirtualCountingLine,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
 
         TelemetryHudBar(
             modelName = uiState.latestFrame?.modelName ?: activeModelName,
@@ -328,6 +558,43 @@ private fun CameraViewport(
                     color = Color.White,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                 )
+            }
+        }
+
+        // Offline video replay progress bar & status pill
+        if (isOfflineMode && (uiState.offlineProgress != null || uiState.offlineStatusMessage != null)) {
+            Surface(
+                color = Color(0xD90B1220),
+                border = BorderStroke(1.dp, CyanAccent400.copy(alpha = 0.35f)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    uiState.offlineStatusMessage?.let { msg ->
+                        Text(
+                            text = msg,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White
+                        )
+                    }
+                    uiState.offlineProgress?.let { progress ->
+                        LinearProgressIndicator(
+                            progress = { progress.coerceIn(0f, 1f) },
+                            color = EmeraldAccent,
+                            trackColor = Color(0xFF1E293B),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                        )
+                    }
+                }
             }
         }
 
@@ -383,6 +650,10 @@ private fun ControlsPanel(
     onConfidenceChange: (Float) -> Unit,
     onIouChange: (Float) -> Unit,
     onToggleTuning: () -> Unit,
+    onPickImage: () -> Unit,
+    onSaveSnapshot: () -> Unit,
+    onPickVideo: () -> Unit,
+    onStopReplay: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -402,89 +673,199 @@ private fun ControlsPanel(
             }
         }
 
-        // Primary Transport Controls (Start / Pause / Stop / Camera Switch / Model / Tune)
+        // Primary Transport / Offline Action Controls
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            when (uiState.runState) {
-                DetectionRunState.IDLE, DetectionRunState.PAUSED -> {
+            when (config.mode) {
+                CameraOperatingMode.IMAGE_DETECTION -> {
                     Button(
-                        onClick = onStart,
+                        onClick = onPickImage,
+                        enabled = !uiState.isAnalyzingOffline,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = EmeraldAccent,
-                            contentColor = Color(0xFF0B1220)
+                            contentColor = SlateNavy950
                         ),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(44.dp)
                     ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = if (uiState.runState == DetectionRunState.PAUSED) "Resume" else "Start",
+                            text = "Pick Road Image",
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false
                         )
                     }
+
+                    OutlinedButton(
+                        onClick = onSaveSnapshot,
+                        enabled = uiState.offlinePreviewBitmap != null && !uiState.isAnalyzingOffline,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (uiState.offlinePreviewBitmap != null) {
+                                CyanAccent400.copy(alpha = 0.65f)
+                            } else {
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                            }
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.height(44.dp)
+                    ) {
+                        Icon(Icons.Default.SaveAlt, contentDescription = "Save Snapshot", modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "Save Snapshot",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
-                DetectionRunState.RUNNING -> {
+
+                CameraOperatingMode.RECORDED_VIDEO_ANALYSIS -> {
                     Button(
-                        onClick = onPause,
+                        onClick = onPickVideo,
+                        enabled = !uiState.isAnalyzingOffline,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = AmberAccent,
-                            contentColor = Color(0xFF0B1220)
+                            containerColor = EmeraldAccent,
+                            contentColor = SlateNavy950
                         ),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier
                             .weight(1f)
                             .height(44.dp)
                     ) {
-                        Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.VideoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Pause",
+                            text = "Pick Traffic Video",
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false
                         )
                     }
+
+                    OutlinedButton(
+                        onClick = onStopReplay,
+                        enabled = uiState.isAnalyzingOffline,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (uiState.isAnalyzingOffline) {
+                                AlertRedAccent.copy(alpha = 0.65f)
+                            } else {
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                            }
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = AlertRedAccent,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.height(44.dp)
+                    ) {
+                        Icon(Icons.Default.Stop, contentDescription = "Stop Replay", modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "Stop Replay",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+
+                else -> {
+                    when (uiState.runState) {
+                        DetectionRunState.IDLE, DetectionRunState.PAUSED -> {
+                            Button(
+                                onClick = onStart,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = EmeraldAccent,
+                                    contentColor = SlateNavy950
+                                ),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                            ) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = if (uiState.runState == DetectionRunState.PAUSED) "Resume" else "Start",
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                        DetectionRunState.RUNNING -> {
+                            Button(
+                                onClick = onPause,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AmberAccent,
+                                    contentColor = SlateNavy950
+                                ),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                            ) {
+                                Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "Pause",
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = onStop,
+                        enabled = uiState.runState != DetectionRunState.IDLE,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (uiState.runState != DetectionRunState.IDLE) {
+                                AlertRedAccent.copy(alpha = 0.65f)
+                            } else {
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                            }
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = AlertRedAccent,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.height(44.dp)
+                    ) {
+                        Icon(Icons.Default.Stop, contentDescription = "Stop Detection", modifier = Modifier.size(18.dp))
+                    }
+
+                    DeckIconAction(
+                        icon = Icons.Default.Cameraswitch,
+                        contentDescription = "Switch Rear/Front Camera",
+                        active = false,
+                        onClick = onSwitchCamera
+                    )
                 }
             }
-
-            OutlinedButton(
-                onClick = onStop,
-                enabled = uiState.runState != DetectionRunState.IDLE,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (uiState.runState != DetectionRunState.IDLE) {
-                        AlertRedAccent.copy(alpha = 0.65f)
-                    } else {
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-                    }
-                ),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = AlertRedAccent,
-                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                ),
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                modifier = Modifier.height(44.dp)
-            ) {
-                Icon(Icons.Default.Stop, contentDescription = "Stop Detection", modifier = Modifier.size(18.dp))
-            }
-
-            DeckIconAction(
-                icon = Icons.Default.Cameraswitch,
-                contentDescription = "Switch Rear/Front Camera",
-                active = false,
-                onClick = onSwitchCamera
-            )
 
             DeckIconAction(
                 icon = Icons.Default.Memory,

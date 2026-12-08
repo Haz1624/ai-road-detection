@@ -77,6 +77,17 @@ class ModelRegistryRepositoryImpl(
                     defaultInputSize = 640
                 )
             )
+            add(
+                YoloModelSpec(
+                    id = "${variant.code}_onnx_int8",
+                    variant = variant,
+                    runtime = InferenceRuntime.ONNX_RUNTIME,
+                    quantization = QuantizationType.INT8,
+                    assetOrFilePath = "models/${variant.code}_int8.onnx",
+                    isAsset = true,
+                    defaultInputSize = 640
+                )
+            )
         }
     }
 

@@ -1,5 +1,6 @@
 package com.airoaddetector.ui.screens.detection
 
+import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.airoaddetector.AppContainer
@@ -23,7 +24,11 @@ data class LiveDetectionUiState(
     val latestFrame: FrameDetectionResult? = null,
     val countingLine: VirtualCountingLine = VirtualCountingLine(),
     val cameraError: String? = null,
-    val showControlsSheet: Boolean = false
+    val showControlsSheet: Boolean = false,
+    val offlinePreviewBitmap: Bitmap? = null,
+    val offlineProgress: Float? = null,
+    val isAnalyzingOffline: Boolean = false,
+    val offlineStatusMessage: String? = null
 )
 
 class LiveDetectionViewModel(
@@ -76,6 +81,25 @@ class LiveDetectionViewModel(
 
     fun setOperatingMode(mode: CameraOperatingMode) {
         settingsRepository.updateConfig { it.copy(mode = mode) }
+        val isOffline = mode == CameraOperatingMode.IMAGE_DETECTION ||
+            mode == CameraOperatingMode.RECORDED_VIDEO_ANALYSIS
+        _uiState.update {
+            if (isOffline) {
+                it.copy(
+                    runState = DetectionRunState.IDLE,
+                    cameraError = null,
+                    offlineProgress = null,
+                    isAnalyzingOffline = false
+                )
+            } else {
+                it.copy(
+                    offlinePreviewBitmap = null,
+                    offlineProgress = null,
+                    isAnalyzingOffline = false,
+                    offlineStatusMessage = null
+                )
+            }
+        }
     }
 
     fun setInputResolution(resolution: InputResolution) {
@@ -100,6 +124,51 @@ class LiveDetectionViewModel(
 
     fun onCameraError(message: String) {
         _uiState.update { it.copy(cameraError = message) }
+    }
+
+    fun setOfflineAnalyzing(analyzing: Boolean, statusMessage: String? = null) {
+        _uiState.update {
+            it.copy(
+                isAnalyzingOffline = analyzing,
+                runState = if (analyzing) DetectionRunState.RUNNING else DetectionRunState.IDLE,
+                offlineStatusMessage = statusMessage ?: it.offlineStatusMessage,
+                cameraError = null
+            )
+        }
+    }
+
+    fun updateOfflineFrame(
+        bitmap: Bitmap,
+        result: FrameDetectionResult,
+        progress: Float? = null,
+        statusMessage: String? = null
+    ) {
+        _uiState.update {
+            it.copy(
+                offlinePreviewBitmap = bitmap,
+                latestFrame = result,
+                offlineProgress = progress,
+                offlineStatusMessage = statusMessage ?: it.offlineStatusMessage,
+                cameraError = null
+            )
+        }
+    }
+
+    fun setOfflineStatus(message: String?) {
+        _uiState.update { it.copy(offlineStatusMessage = message) }
+    }
+
+    fun clearOfflineState() {
+        _uiState.update {
+            it.copy(
+                runState = DetectionRunState.IDLE,
+                offlinePreviewBitmap = null,
+                offlineProgress = null,
+                isAnalyzingOffline = false,
+                offlineStatusMessage = null,
+                latestFrame = null
+            )
+        }
     }
 
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {
