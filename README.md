@@ -19,6 +19,22 @@ The app can:
 
 It was built as a research tool for studying on-device computer vision.
 
+## App visual showcase
+
+![PEDVISION Android App Interface Showcase](docs/images/app-screens-showcase.png)
+
+## System architecture pipeline
+
+![PEDVISION End-to-End Android Computer Vision Pipeline](docs/images/architecture-pipeline.png)
+
+## Brand identity and logo gallery
+
+| Primary Lockup (Dark & Light) | Standalone App Icon | Monochrome System |
+| :---: | :---: | :---: |
+| ![PEDVISION Primary Lockup](brand-assets/png/main-logo-dark-and-light.png) | ![PEDVISION Standalone App Icon](brand-assets/png/standalone-app-icon.png) | ![PEDVISION Monochrome Logo](brand-assets/png/monochrome-logo.png) |
+
+Full vector SVGs and interactive guidelines are included in [`brand-assets/svg/`](brand-assets/svg/) and [`brand-assets/brand-sheet.html`](brand-assets/brand-sheet.html).
+
 ## Features
 
 ### Look and feel
