@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>PEDVISION — AI Road & Pedestrian Detector (iOS & Web)</title>
+
+  <!-- iOS Safari PWA / Add to Home Screen -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PEDVISION" />
+  <meta name="theme-color" content="#0B1220" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="images/app-icon.png" />
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- ONNX Runtime Web (runs locally inside Safari / Chrome, no server needed) -->
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="images/app-icon.png" alt="PEDVISION Icon" />
+        <div>
+          <div class="brand-title">PED<span>VISION</span></div>
+          <div class="brand-sub">AI Road &amp; Pedestrian Detector · iOS / Web</div>
+        </div>
+      </div>
+      <div class="pill-badge">ON-DEVICE AI</div>
+    </header>
+
+    <section class="viewport-card">
+      <video id="cameraVideo" playsinline muted autoplay></video>
+      <img id="photoPreview" alt="Uploaded Road Photo" />
+      <canvas id="overlayCanvas"></canvas>
+
+      <div class="hud">
+        <span id="statusChip" class="status-chip"><span class="status-dot"></span><span id="statusText">IDLE</span></span>
+        <span class="hud-item">MODEL <strong id="hudModel">YOLO11n INT8</strong></span>
+        <span class="hud-item fps">FPS <strong id="hudFps">0.0</strong></span>
+        <span class="hud-item inf">INF <strong id="hudInf">0ms</strong></span>
+        <span class="hud-item">OBJ <strong id="hudObj">0</strong></span>
+      </div>
+
+      <div id="statusBanner" class="status-banner">
+        Tap <strong>Start Camera</strong> or <strong>Detect Photo</strong> to run YOLO11 / YOLOv8 directly on your iPhone.
+      </div>
+    </section>
+
+    <section class="counts-strip">
+      <div class="count-box">
+        <div class="label">TOTAL CROSSINGS</div>
+        <div class="val" id="countTotal" style="color: var(--cyan);">0</div>
+      </div>
+      <div class="count-box">
+        <div class="label">DIR A → B</div>
+        <div class="val" id="countAB" style="color: var(--emerald);">0</div>
+      </div>
+      <div class="count-box">
+        <div class="label">DIR B → A</div>
+        <div class="val" id="countBA" style="color: var(--amber);">0</div>
+      </div>
+    </section>
+
+    <section class="controls-card">
+      <div class="btn-row">
+        <button id="startBtn" class="primary">▶ Start Camera</button>
+        <button id="stopBtn" class="stop" disabled>■ Stop</button>
+        <button id="flipBtn" title="Switch Front/Rear Camera">↺ Flip</button>
+      </div>
+
+      <div class="btn-row">
+        <label class="file-btn" for="photoInput">🖼 Detect Photo</label>
+        <input id="photoInput" type="file" accept="image/*" hidden />
+        <button id="resetCountsBtn">Reset Counts</button>
+      </div>
+
+      <div class="select-row">
+        <select id="modelSelect" aria-label="Select YOLO Model">
+          <option value="models/yolo11n_int8.onnx" selected>YOLO11n INT8 (2.9 MB)</option>
+          <option value="models/yolov8n_int8.onnx">YOLOv8n INT8 (3.3 MB)</option>
+        </select>
+
+        <div class="slider-wrap">
+          <span>Confidence: <strong id="confValue">0.35</strong></span>
+          <input id="confSlider" type="range" min="0.15" max="0.85" step="0.05" value="0.35" />
+        </div>
+      </div>
+    </section>
+
+    <div class="ios-tip">
+      <strong>Install on iPhone (Safari):</strong> Tap the <strong>Share</strong> button at the bottom of Safari and choose <strong>Add to Home Screen</strong> to use PEDVISION full-screen like a native iOS app. All inference runs 100% locally in your browser — no video is uploaded.
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

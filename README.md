@@ -19,6 +19,8 @@ The app can:
 
 It was built as a research tool for studying on-device computer vision.
 
+> **Using an iPhone (iOS)?** Open the live on-device Web App in Safari: **https://haz1624.github.io/ai-road-detection/** (tap **Share → Add to Home Screen** to install like an app — runs `YOLO11n INT8` and `YOLOv8n INT8` locally in Safari with zero server uploads).
+
 ## App visual showcase
 
 ### Live road detection on Android (real device capture)
