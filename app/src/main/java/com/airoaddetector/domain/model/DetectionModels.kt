@@ -51,7 +51,9 @@ data class TrackedObject(
     val firstSeenTimestampMs: Long,
     val lastSeenTimestampMs: Long,
     val status: TrackStatus = TrackStatus.TRACKED,
-    val crossedDirection: CrossingDirection? = null
+    val crossedDirection: CrossingDirection? = null,
+    val licensePlate: String? = null,
+    val plateRegion: String? = null
 )
 
 @Serializable

@@ -22,6 +22,7 @@ class FramePreprocessor {
 
     data class PreprocessedFrame(
         val inputBitmap: Bitmap,
+        val uprightBitmap: Bitmap?,
         val sourceWidth: Int,
         val sourceHeight: Int,
         val rotationDegrees: Int,
@@ -34,7 +35,8 @@ class FramePreprocessor {
     fun preprocess(
         imageProxy: ImageProxy,
         targetSize: Int,
-        mirrorHorizontal: Boolean = false
+        mirrorHorizontal: Boolean = false,
+        keepUprightForOcr: Boolean = false
     ): PreprocessedFrame {
         val startNs = System.nanoTime()
 
@@ -81,12 +83,18 @@ class FramePreprocessor {
             postTranslate(padX, padY)
         }
         canvas.drawBitmap(uprightBitmap, drawMatrix, bitmapPaint)
-        uprightBitmap.recycle()
+        val retainedUpright = if (keepUprightForOcr) {
+            uprightBitmap
+        } else {
+            uprightBitmap.recycle()
+            null
+        }
 
         val elapsedMs = (System.nanoTime() - startNs) / 1_000_000f
 
         return PreprocessedFrame(
             inputBitmap = target,
+            uprightBitmap = retainedUpright,
             sourceWidth = srcW,
             sourceHeight = srcH,
             rotationDegrees = rotation,

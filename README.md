@@ -74,9 +74,11 @@ You can also import your own `.onnx` or `.tflite` model while the app is running
 4. Offline Image Detection runs YOLO11 or YOLOv8 on a road photo from your gallery. You can preview the result and save it as an annotated PNG.
 5. Recorded Video Replay goes through a recorded traffic video at 5 frames per second, tracking and counting road users and showing progress as it works.
 
-### Tracking and counting
+### Tracking, counting, and Malaysian license plates
 
 ByteTrack follows each road user from frame to frame, so the same car is only counted once. You draw a virtual line, and the app counts crossings from A to B and from B to A separately. Road users are sorted into 11 groups, with bars showing each group's share of the total and a breakdown of traffic per hour.
+
+When **Malaysian License Plate Detection (JPJ OCR)** is enabled (on by default in **Settings**), detected vehicles are cropped and passed through on-device **Google ML Kit Text Recognition** + a **Malaysian JPJ plate parser** supporting Peninsular (`W`, `V`, `B`, `J`, `P`, `A`, `K`, `M`, `N`, `C`, `D`, `T`, `R`), Sabah (`S`), Sarawak (`Q`), Putrajaya (`F`, `PUTRAJAYA`), Langkawi (`KV`), Labuan (`L`), Taxi (`H`), and Military (`Z`) plates — including 2-line stacked motorcycle/SUV plates. Recognized plates render as a black JPJ plate badge with state origin on the camera overlay and are saved in Room SQLite and CSV/JSON exports.
 
 ### Benchmarking and reports
 

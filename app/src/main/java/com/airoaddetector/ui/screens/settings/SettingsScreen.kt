@@ -116,6 +116,13 @@ fun SettingsScreen(
                     }
                 )
                 ToggleRow(
+                    label = "Detect Malaysian License Plates (JPJ OCR)",
+                    checked = config.enableMalaysiaPlateDetection,
+                    onCheckedChange = { v ->
+                        container.settingsRepository.updateConfig { it.copy(enableMalaysiaPlateDetection = v) }
+                    }
+                )
+                ToggleRow(
                     label = "Keep Screen On in Vehicle Mode",
                     checked = config.keepScreenOnInVehicleMode,
                     onCheckedChange = { v ->

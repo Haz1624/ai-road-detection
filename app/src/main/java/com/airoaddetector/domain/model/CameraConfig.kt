@@ -54,5 +54,6 @@ data class DetectorRuntimeConfig(
     val keepScreenOnInVehicleMode: Boolean = true,
     val showBoundingBoxes: Boolean = true,
     val showTrackIds: Boolean = true,
-    val showVirtualCountingLine: Boolean = true
+    val showVirtualCountingLine: Boolean = true,
+    val enableMalaysiaPlateDetection: Boolean = true
 )

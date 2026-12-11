@@ -106,6 +106,9 @@ dependencies {
     implementation(libs.litert.support)
     implementation(libs.onnxruntime.android)
 
+    // On-device OCR for Malaysian License Plate Recognition (ANPR)
+    implementation(libs.mlkit.text.recognition)
+
     // Optional GPS for Research Session Tagging
     implementation(libs.play.services.location)
 

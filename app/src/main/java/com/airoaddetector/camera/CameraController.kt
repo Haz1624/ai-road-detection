@@ -28,6 +28,7 @@ import com.airoaddetector.domain.model.FrameDetectionResult
 import com.airoaddetector.engine.counting.LineCrossingCounter
 import com.airoaddetector.engine.inference.DetectorEngineManager
 import com.airoaddetector.engine.inference.LetterboxInfo
+import com.airoaddetector.engine.plate.MalaysiaPlateRecognizer
 import com.airoaddetector.engine.tracking.ObjectTracker
 import java.io.File
 import java.util.concurrent.ExecutorService
@@ -44,6 +45,7 @@ class CameraController(
     private val trackerProvider: () -> ObjectTracker,
     private val lineCounter: LineCrossingCounter,
     private val sessionRecorder: SessionRecorder,
+    private val plateRecognizer: MalaysiaPlateRecognizer,
     private val onFrameResult: (FrameDetectionResult) -> Unit,
     private val onCameraError: (String) -> Unit
 ) {
@@ -77,6 +79,7 @@ class CameraController(
             telemetry.reset()
             frameCounter.set(0)
             trackerProvider().reset()
+            plateRecognizer.reset()
         }
     }
 
@@ -143,10 +146,14 @@ class CameraController(
                                 cfg.inputResolution.size
                             }
 
+                            val isDetecting = activeState == DetectionRunState.RUNNING && engineStatus.isReady
+                            val keepUpright = isDetecting && cfg.enableMalaysiaPlateDetection
+
                             val preprocessed = preprocessor.preprocess(
                                 imageProxy = imageProxy,
                                 targetSize = targetInputSize,
-                                mirrorHorizontal = cfg.lens == CameraLensOption.FRONT
+                                mirrorHorizontal = cfg.lens == CameraLensOption.FRONT,
+                                keepUprightForOcr = keepUpright
                             )
 
                             val letterbox = LetterboxInfo(
@@ -158,24 +165,42 @@ class CameraController(
                                 padY = preprocessed.padY
                             )
 
-                            val isDetecting = activeState == DetectionRunState.RUNNING && engineStatus.isReady
-
-                            val inferenceOut = if (isDetecting) {
-                                engineManager.detectSafe(
-                                    bitmap = preprocessed.inputBitmap,
-                                    letterbox = letterbox,
-                                    confidenceThreshold = cfg.confidenceThreshold,
-                                    iouThreshold = cfg.iouThreshold
-                                )
-                            } else {
-                                null
+                            val inferenceOut = try {
+                                if (isDetecting) {
+                                    engineManager.detectSafe(
+                                        bitmap = preprocessed.inputBitmap,
+                                        letterbox = letterbox,
+                                        confidenceThreshold = cfg.confidenceThreshold,
+                                        iouThreshold = cfg.iouThreshold
+                                    )
+                                } else {
+                                    null
+                                }
+                            } catch (t: Throwable) {
+                                preprocessed.uprightBitmap?.recycle()
+                                throw t
                             }
 
                             val timestampMs = System.currentTimeMillis()
-                            val tracked = if (inferenceOut != null) {
+                            val rawTracked = if (inferenceOut != null) {
                                 trackerProvider().update(inferenceOut.detections, timestampMs)
                             } else {
                                 emptyList()
+                            }
+
+                            val tracked = try {
+                                val ocrBitmap = preprocessed.uprightBitmap
+                                if (keepUpright && ocrBitmap != null && rawTracked.isNotEmpty()) {
+                                    plateRecognizer.enrichTrackedVehicles(
+                                        sourceBitmap = ocrBitmap,
+                                        trackedObjects = rawTracked,
+                                        forceImmediate = false
+                                    )
+                                } else {
+                                    rawTracked
+                                }
+                            } finally {
+                                preprocessed.uprightBitmap?.recycle()
                             }
 
                             if (tracked.isNotEmpty()) {

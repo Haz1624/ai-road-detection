@@ -178,18 +178,14 @@ fun LiveDetectionScreen(
                 uri = uri,
                 engineManager = container.detectorEngineManager,
                 confidenceThreshold = config.confidenceThreshold,
-                iouThreshold = config.iouThreshold
+                iouThreshold = config.iouThreshold,
+                plateRecognizer = container.plateRecognizer,
+                enablePlateDetection = config.enableMalaysiaPlateDetection
             )
             result.onSuccess { imgResult ->
                 val nowMs = System.currentTimeMillis()
-                val tracked = imgResult.detections.mapIndexed { idx, det ->
-                    TrackedObject(
-                        trackId = idx + 1,
-                        detection = det,
-                        firstSeenTimestampMs = nowMs,
-                        lastSeenTimestampMs = nowMs
-                    )
-                }
+                val tracked = imgResult.trackedObjects
+                val plateCount = tracked.count { it.licensePlate != null }
                 val frameResult = FrameDetectionResult(
                     frameTimestampMs = nowMs,
                     sourceWidth = imgResult.bitmap.width,
@@ -204,11 +200,12 @@ fun LiveDetectionScreen(
                     trackedObjects = tracked,
                     isDetectorActive = true
                 )
+                val plateSuffix = if (plateCount > 0) " • $plateCount MY plate(s)" else ""
                 viewModel.updateOfflineFrame(
                     bitmap = imgResult.bitmap,
                     result = frameResult,
                     progress = null,
-                    statusMessage = "${tracked.size} objects detected in ${imgResult.inferenceMs.roundToInt()} ms"
+                    statusMessage = "${tracked.size} objects detected$plateSuffix (${imgResult.inferenceMs.roundToInt()} ms)"
                 )
                 viewModel.setOfflineAnalyzing(false)
             }.onFailure { err ->
@@ -232,7 +229,8 @@ fun LiveDetectionScreen(
                 lineCounter = container.lineCounter,
                 sessionRecorder = container.sessionRecorder,
                 modelSpec = activeModel,
-                config = config
+                config = config,
+                plateRecognizer = container.plateRecognizer
             ) { frameBitmap, frameResult, progress ->
                 val pct = (progress * 100f).roundToInt()
                 viewModel.updateOfflineFrame(
@@ -281,6 +279,7 @@ fun LiveDetectionScreen(
             trackerProvider = { container.activeTracker },
             lineCounter = container.lineCounter,
             sessionRecorder = container.sessionRecorder,
+            plateRecognizer = container.plateRecognizer,
             onFrameResult = viewModel::onFrameResult,
             onCameraError = viewModel::onCameraError
         )
@@ -371,7 +370,8 @@ fun LiveDetectionScreen(
                 lineCounter = container.lineCounter,
                 sessionRecorder = container.sessionRecorder,
                 modelSpec = activeModel,
-                config = config
+                config = config,
+                plateRecognizer = container.plateRecognizer
             ) { frameBitmap, frameResult, progress ->
                 val pct = (progress * 100f).roundToInt()
                 viewModel.updateOfflineFrame(

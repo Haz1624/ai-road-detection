@@ -42,6 +42,15 @@ fun DetectionOverlay(
         }
     }
 
+    val plateTextPaint = remember {
+        Paint().apply {
+            color = android.graphics.Color.WHITE
+            textSize = 32f
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            isAntiAlias = true
+        }
+    }
+
     val lineLabelPaint = remember {
         Paint().apply {
             color = android.graphics.Color.rgb(34, 211, 238)
@@ -121,6 +130,36 @@ fun DetectionOverlay(
                 pillTop + pillHeight - 11f,
                 textPaint
             )
+
+            // Authentic Malaysian JPJ Plate Badge (black plate, crisp white text, cyan rim)
+            val plate = tracked.licensePlate
+            if (plate != null) {
+                val regionSuffix = tracked.plateRegion?.let { " • $it" } ?: ""
+                val plateDisplay = "MY $plate$regionSuffix"
+                val plateW = plateTextPaint.measureText(plateDisplay) + padH * 2
+                val plateH = 42f
+                val plateTop = (bottom + 4f).coerceAtMost(canvasH - plateH)
+
+                drawRoundRect(
+                    color = Color(0xEE050811),
+                    topLeft = Offset(left, plateTop),
+                    size = Size(plateW, plateH),
+                    cornerRadius = CornerRadius(6f, 6f)
+                )
+                drawRoundRect(
+                    color = Color(0xFF22D3EE),
+                    topLeft = Offset(left, plateTop),
+                    size = Size(plateW, plateH),
+                    cornerRadius = CornerRadius(6f, 6f),
+                    style = Stroke(width = 2.5f)
+                )
+                drawContext.canvas.nativeCanvas.drawText(
+                    plateDisplay,
+                    left + padH,
+                    plateTop + plateH - 11f,
+                    plateTextPaint
+                )
+            }
         }
     }
 }

@@ -14,10 +14,13 @@ import com.airoaddetector.domain.model.CameraOperatingMode
 import com.airoaddetector.domain.model.Detection
 import com.airoaddetector.domain.model.DetectorRuntimeConfig
 import com.airoaddetector.domain.model.FrameDetectionResult
+import com.airoaddetector.domain.model.TrackStatus
+import com.airoaddetector.domain.model.TrackedObject
 import com.airoaddetector.domain.model.YoloModelSpec
 import com.airoaddetector.engine.counting.LineCrossingCounter
 import com.airoaddetector.engine.inference.DetectorEngineManager
 import com.airoaddetector.engine.inference.LetterboxInfo
+import com.airoaddetector.engine.plate.MalaysiaPlateRecognizer
 import com.airoaddetector.engine.tracking.ObjectTracker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +33,7 @@ import kotlin.math.min
 
 data class OfflineImageResult(
     val bitmap: Bitmap,
-    val detections: List<Detection>,
+    val trackedObjects: List<TrackedObject>,
     val inferenceMs: Float,
     val modelName: String,
     val inputResolution: Int
@@ -91,7 +94,9 @@ object OfflineMediaAnalyzer {
         uri: Uri,
         engineManager: DetectorEngineManager,
         confidenceThreshold: Float,
-        iouThreshold: Float
+        iouThreshold: Float,
+        plateRecognizer: MalaysiaPlateRecognizer? = null,
+        enablePlateDetection: Boolean = true
     ): Result<OfflineImageResult> = withContext(Dispatchers.IO) {
         runCatching {
             val sourceBitmap = decodeBoundedBitmap(context, uri)
@@ -113,9 +118,29 @@ object OfflineMediaAnalyzer {
                 letterboxed.recycle()
             } ?: error("AI model is not loaded yet. Select a ready model first.")
 
+            val now = System.currentTimeMillis()
+            val baseTracked = output.detections.mapIndexed { idx, det ->
+                TrackedObject(
+                    trackId = idx + 1,
+                    detection = det,
+                    firstSeenTimestampMs = now,
+                    lastSeenTimestampMs = now,
+                    status = TrackStatus.TRACKED
+                )
+            }
+            val enriched = if (enablePlateDetection && plateRecognizer != null) {
+                plateRecognizer.enrichTrackedVehicles(
+                    sourceBitmap = sourceBitmap,
+                    trackedObjects = baseTracked,
+                    forceImmediate = true
+                )
+            } else {
+                baseTracked
+            }
+
             OfflineImageResult(
                 bitmap = sourceBitmap,
-                detections = output.detections,
+                trackedObjects = enriched,
                 inferenceMs = output.inferenceTimeMs,
                 modelName = modelName,
                 inputResolution = inputSize
@@ -136,6 +161,7 @@ object OfflineMediaAnalyzer {
         sessionRecorder: SessionRecorder,
         modelSpec: YoloModelSpec,
         config: DetectorRuntimeConfig,
+        plateRecognizer: MalaysiaPlateRecognizer? = null,
         onFrameUpdate: (Bitmap, FrameDetectionResult, Float) -> Unit
     ): Result<Int> {
         if (!file.exists() || file.length() <= 0L) {
@@ -150,6 +176,7 @@ object OfflineMediaAnalyzer {
             sessionRecorder = sessionRecorder,
             modelSpec = modelSpec,
             config = config,
+            plateRecognizer = plateRecognizer,
             onFrameUpdate = onFrameUpdate
         )
     }
@@ -168,6 +195,7 @@ object OfflineMediaAnalyzer {
         sessionRecorder: SessionRecorder,
         modelSpec: YoloModelSpec,
         config: DetectorRuntimeConfig,
+        plateRecognizer: MalaysiaPlateRecognizer? = null,
         onFrameUpdate: (Bitmap, FrameDetectionResult, Float) -> Unit
     ): Result<Int> = withContext(Dispatchers.IO) {
         val retriever = MediaMetadataRetriever()
@@ -234,7 +262,16 @@ object OfflineMediaAnalyzer {
 
                     if (output != null && currentCoroutineContext().isActive) {
                         val nowMs = System.currentTimeMillis()
-                        val tracked = tracker.update(output.detections, nowMs)
+                        val rawTracked = tracker.update(output.detections, nowMs)
+                        val tracked = if (config.enableMalaysiaPlateDetection && plateRecognizer != null && rawTracked.isNotEmpty()) {
+                            plateRecognizer.enrichTrackedVehicles(
+                                sourceBitmap = frameBitmap,
+                                trackedObjects = rawTracked,
+                                forceImmediate = false
+                            )
+                        } else {
+                            rawTracked
+                        }
                         lineCounter.update(tracked, nowMs)
 
                         val fps = if (output.inferenceTimeMs > 0f) {

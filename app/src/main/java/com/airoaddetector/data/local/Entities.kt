@@ -57,7 +57,9 @@ data class DetectionRecordEntity(
     val inferenceTimeMs: Float,
     val latitude: Double? = null,
     val longitude: Double? = null,
-    val videoFilename: String? = null
+    val videoFilename: String? = null,
+    val licensePlate: String? = null,
+    val plateRegion: String? = null
 )
 
 /**

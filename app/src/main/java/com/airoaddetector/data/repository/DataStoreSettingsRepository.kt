@@ -52,6 +52,7 @@ class DataStoreSettingsRepository(
         val SHOW_BOXES = booleanPreferencesKey("show_bounding_boxes")
         val SHOW_TRACK_IDS = booleanPreferencesKey("show_track_ids")
         val SHOW_LINE = booleanPreferencesKey("show_counting_line")
+        val ENABLE_MY_PLATE = booleanPreferencesKey("enable_malaysia_plate")
     }
 
     private val _runtimeConfig = MutableStateFlow(DetectorRuntimeConfig())
@@ -81,7 +82,8 @@ class DataStoreSettingsRepository(
                 keepScreenOnInVehicleMode = prefs[Keys.KEEP_SCREEN_ON] ?: true,
                 showBoundingBoxes = prefs[Keys.SHOW_BOXES] ?: true,
                 showTrackIds = prefs[Keys.SHOW_TRACK_IDS] ?: true,
-                showVirtualCountingLine = prefs[Keys.SHOW_LINE] ?: true
+                showVirtualCountingLine = prefs[Keys.SHOW_LINE] ?: true,
+                enableMalaysiaPlateDetection = prefs[Keys.ENABLE_MY_PLATE] ?: true
             )
         }
     }
@@ -105,6 +107,7 @@ class DataStoreSettingsRepository(
                 prefs[Keys.SHOW_BOXES] = updated.showBoundingBoxes
                 prefs[Keys.SHOW_TRACK_IDS] = updated.showTrackIds
                 prefs[Keys.SHOW_LINE] = updated.showVirtualCountingLine
+                prefs[Keys.ENABLE_MY_PLATE] = updated.enableMalaysiaPlateDetection
             }
         }
     }

@@ -104,7 +104,9 @@ class SessionRecorder(
                 inferenceTimeMs = result.inferenceTimeMs,
                 latitude = coords?.first,
                 longitude = coords?.second,
-                videoFilename = activeVideoFilename
+                videoFilename = activeVideoFilename,
+                licensePlate = tracked.licensePlate,
+                plateRegion = tracked.plateRegion
             )
         }
 
@@ -192,6 +194,15 @@ class SessionRecorder(
                 val pillTop = (rect.top - pillH).coerceAtLeast(0f)
                 canvas.drawRect(rect.left, pillTop, rect.left + textW + 16f, pillTop + pillH, fillPaint)
                 canvas.drawText(label, rect.left + 8f, pillTop + pillH - 8f, textPaint)
+
+                tracked.licensePlate?.let { plate ->
+                    val plateLabel = "MY $plate" + (tracked.plateRegion?.let { " • $it" } ?: "")
+                    val plateW = textPaint.measureText(plateLabel) + 16f
+                    val plateTop = (rect.bottom + 4f).coerceAtMost(h - pillH)
+                    fillPaint.color = android.graphics.Color.rgb(5, 8, 17)
+                    canvas.drawRect(rect.left, plateTop, rect.left + plateW, plateTop + pillH, fillPaint)
+                    canvas.drawText(plateLabel, rect.left + 8f, plateTop + pillH - 8f, textPaint)
+                }
             }
 
             val dir = File(context.filesDir, "snapshots").apply { mkdirs() }

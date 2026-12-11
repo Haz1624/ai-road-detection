@@ -33,7 +33,9 @@ data class ExportedDetectionDto(
     val inferenceTimeMs: Float,
     val latitude: Double?,
     val longitude: Double?,
-    val videoFilename: String?
+    val videoFilename: String?,
+    val licensePlate: String? = null,
+    val plateRegion: String? = null
 )
 
 @Serializable
@@ -134,7 +136,7 @@ class ResearchDataExporter(private val context: Context) {
             sb.appendLine(
                 "record_id,session_id,date,time,object_category,category_group,tracking_id," +
                     "confidence_score,bbox_left,bbox_top,bbox_right,bbox_bottom,ai_model," +
-                    "inference_time_ms,latitude,longitude,video_filename"
+                    "inference_time_ms,latitude,longitude,video_filename,license_plate,plate_region"
             )
             for (r in records) {
                 sb.append(r.recordId).append(',')
@@ -153,7 +155,9 @@ class ResearchDataExporter(private val context: Context) {
                 sb.append(String.format(Locale.US, "%.2f", r.inferenceTimeMs)).append(',')
                 sb.append(r.latitude?.toString() ?: "").append(',')
                 sb.append(r.longitude?.toString() ?: "").append(',')
-                sb.appendLine(escapeCsv(r.videoFilename ?: ""))
+                sb.append(escapeCsv(r.videoFilename ?: "")).append(',')
+                sb.append(escapeCsv(r.licensePlate ?: "")).append(',')
+                sb.appendLine(escapeCsv(r.plateRegion ?: ""))
             }
             return sb.toString()
         }
@@ -189,7 +193,9 @@ class ResearchDataExporter(private val context: Context) {
                         inferenceTimeMs = r.inferenceTimeMs,
                         latitude = r.latitude,
                         longitude = r.longitude,
-                        videoFilename = r.videoFilename
+                        videoFilename = r.videoFilename,
+                        licensePlate = r.licensePlate,
+                        plateRegion = r.plateRegion
                     )
                 }
             )

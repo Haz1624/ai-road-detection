@@ -14,6 +14,7 @@ coroutines = "1.9.0"
 serializationJson = "1.7.3"
 litert = "1.4.0"
 onnxRuntime = "1.23.2"
+mlkitTextRecognition = "16.0.1"
 playServicesLocation = "21.3.0"
 junit = "4.13.2"
 androidxJunit = "1.2.1"
@@ -62,6 +63,9 @@ litert-gpu = { group = "com.google.ai.edge.litert", name = "litert-gpu", version
 litert-gpu-api = { group = "com.google.ai.edge.litert", name = "litert-gpu-api", version.ref = "litert" }
 litert-support = { group = "com.google.ai.edge.litert", name = "litert-support", version.ref = "litert" }
 onnxruntime-android = { group = "com.microsoft.onnxruntime", name = "onnxruntime-android", version.ref = "onnxRuntime" }
+
+# On-device OCR for Malaysian License Plate Recognition (ANPR)
+mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
 
 # Optional GPS for Research Logging
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }

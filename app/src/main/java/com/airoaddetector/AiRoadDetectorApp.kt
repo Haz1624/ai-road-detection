@@ -16,6 +16,7 @@ import com.airoaddetector.engine.counting.VirtualLineCounterImpl
 import com.airoaddetector.engine.inference.DetectorEngineManager
 import com.airoaddetector.engine.inference.LabelRegistry
 import com.airoaddetector.engine.inference.ModelCompatibilityChecker
+import com.airoaddetector.engine.plate.MalaysiaPlateRecognizer
 import com.airoaddetector.engine.tracking.ByteTrackTracker
 import com.airoaddetector.engine.tracking.ObjectTracker
 
@@ -35,6 +36,7 @@ class AiRoadDetectorApp : Application() {
 
     override fun onTerminate() {
         container.detectorEngineManager.close()
+        container.plateRecognizer.close()
         super.onTerminate()
     }
 }
@@ -59,6 +61,7 @@ class AppContainer(app: Application) {
     // Phase 4: ByteTrack multi-object tracker & directional virtual line counter
     val activeTracker: ObjectTracker = ByteTrackTracker()
     val lineCounter: VirtualLineCounterImpl = VirtualLineCounterImpl()
+    val plateRecognizer: MalaysiaPlateRecognizer = MalaysiaPlateRecognizer()
 
     // Phase 5: On-device YOLO11 vs YOLOv8 benchmark profiler & ground-truth evaluator
     val benchmarkRunner: ModelBenchmarkRunner = ModelBenchmarkRunner(
